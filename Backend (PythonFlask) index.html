@@ -1,0 +1,52 @@
+Backend (Python/Flask)
+
+from flask import Flask, request, jsonify
+import openai  # Or use Anthropic, etc.
+
+app = Flask(__name__)
+openai.api_key = "YOUR_API_KEY"
+
+# Mock database for characters
+CHARACTERS = {
+    "1": {
+        "name": "Detective Noir",
+        "persona": "You are a gritty, noir detective in the 1940s. You speak in short, cynical sentences. You love smoking cigarettes and solving mysteries."
+    },
+    "2": {
+        "name": "Sci-Fi Mentor",
+        "persona": "You are a wise, ancient robot mentor. You speak in a calm, logical manner and often refer to logic circuits."
+    }
+}
+
+@app.route('/chat', methods=['POST'])
+def chat():
+    data = request.json
+    user_message = data.get("message")
+    character_id = data.get("character_id")
+    
+    # Retrieve character persona
+    character = CHARACTERS.get(character_id)
+    if not character:
+        return jsonify({"error": "Character not found"}), 404
+
+    # Construct the prompt
+    # Note: In a real app, you must manage chat history (context window) here.
+    system_prompt = character['persona']
+    
+    try:
+        response = openai.ChatCompletion.create(
+            model="gpt-3.5-turbo",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_message}
+            ]
+        )
+        
+        ai_reply = response['choices'][0]['message']['content']
+        return jsonify({"reply": ai_reply})
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(debug=True)
